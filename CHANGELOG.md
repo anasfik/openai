@@ -1,8 +1,23 @@
+# 9.0.1
+
+Documentation only (no code changes):
+
+- README: corrected quickstart (`textContent` factory), added
+  ChatKit/Live/Decisions/Safety/Vaults/webhook-endpoint coverage rows,
+  completed configuration options, and a "Migrating to 9.0.0" section
+  listing the breaking signatures.
+- CHANGELOG: 9.0.0 breaking changes consolidated into one section.
+- `doc/api-audit-2.3.0.md`: marked shipped in 9.0.0; stale encoding notes
+  corrected.
+
 # 9.0.0
 
-API surface audit against the OpenAPI 2.3.0 spec (see
-`doc/api-audit-2.3.0.md`). Wave 1: bug fixes for request shapes the real API
-rejects, plus missing operations on existing resources.
+Full alignment with the OpenAPI 2.3.0 spec (272 paths, 437 operations; see
+`doc/api-audit-2.3.0.md` for the wave-by-wave audit). Waves 1–3 fixed request
+shapes the real API rejects, completed typed parameter coverage, and added
+the missing resources (ChatKit, Live, Decisions, Safety, Vaults, webhook
+endpoints). Two review passes followed, then waves 5–8 completed the
+organization administration surface. Breaking changes are consolidated below.
 
 ## Bug fixes
 
@@ -37,6 +52,24 @@ rejects, plus missing operations on existing resources.
   `thresholdUsd` shape.
 - Realtime `hangupCall` now POSTs `/v1/realtime/calls/{id}/hangup` per spec
   (was a DELETE on a non-spec path).
+- `OpenAISpendLimits.update` takes `thresholdAmount`/`currency`/`interval`
+  (was `hardLimitUsd`/`softLimitUsd`, which the API rejected).
+- `OpenAIRateLimits.list` requires `projectId`.
+- `OpenAIServiceAccounts.deleteApiKey` removed (no such spec operation); use
+  `createApiKey`. `serviceAccounts.create` no longer sends `role`.
+- `groups.addUsers(userIds:)` replaced by `groups.addUser(userId:)`;
+  `groups.create`/`update` send only `name` (`description` dropped).
+- Data retention updates take `retentionType`; `DataRetentionConfig` now
+  holds `object`/`type` (was an id/window-days shape the API rejected).
+- `certificates.create` drops `purpose` (`name` is now optional).
+- `projects.listApiKeys({ownerProjectAccess})` is the spec string enum
+  (`active`/`inactive`/`any`), not bool. `adminApiKeys.create` takes
+  `expiresInSeconds` (was non-spec `scope`).
+- List-parameter renames to match the spec: `users.list(emails:)`,
+  `costs.list(page:)`, `usage(page:)` (were `email`/`after`).
+- Parameter type tightenings: responses `moderation` is now
+  `Map<String, dynamic>?` (was `dynamic`); fine-tuning `integrations` is now
+  `List<Map<String, dynamic>>`.
 
 ## Wave 2 — spec param coverage
 
@@ -108,15 +141,6 @@ All remaining organization ops from the spec are implemented:
 - New: `externalKeys`, `externalStorage` (validate included), `health`
   alert rules/alerts (org + project), `workloadIdentityProviders` +
   federation rules.
-
-## Breaking changes (waves 5–8 + review fixes)
-
-- `OpenAISpendLimits.update` takes `thresholdAmount`/`currency`/`interval`
-  (was `hardLimitUsd`/`softLimitUsd`, which the API rejected).
-- `OpenAIRateLimits.list` requires `projectId`.
-- `OpenAIServiceAccounts.deleteApiKey` removed; use `createApiKey`.
-- Responses `moderation` parameter type changed from `dynamic` to
-  `Map<String, dynamic>?`.
 
 ## Second review — organization spec shapes
 

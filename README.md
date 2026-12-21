@@ -6,7 +6,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/anasfik/openai/dart.yml?label=tests)](https://github.com/anasfik/openai/actions)
 [![License](https://img.shields.io/github/license/anasfik/openai)](./LICENSE)
 
-Unofficial Dart/Flutter SDK for the OpenAI API. Typed clients for every major API surface: Responses, Chat Completions, Realtime, Videos, Batch, Fine-tuning, Vector Stores, Evals, Administration and more. Compiles and runs on every platform: Android, iOS, macOS, Linux, Windows, web, and server-side Dart.
+Unofficial Dart/Flutter SDK for the OpenAI API. Typed clients for every major API surface: Responses, Chat Completions, Realtime, Videos, Batch, Fine-tuning, Vector Stores, Evals, Administration, ChatKit, Live sessions, Vaults and more. Compiles and runs on every platform: Android, iOS, macOS, Linux, Windows, web, and server-side Dart.
 
 Maintained by [Anas Fikhi](https://gwhyyy.com) ([@anasfik](https://github.com/anasfik)).
 
@@ -26,6 +26,8 @@ dart pub get
 ## Quickstart
 
 ```dart
+import 'dart:io';
+
 import 'package:dart_openai/dart_openai.dart';
 
 Future<void> main() async {
@@ -34,14 +36,14 @@ Future<void> main() async {
   final completion = await client.chat.create(
     model: 'gpt-4o',
     messages: [
-      const OpenAIChatCompletionChoiceMessageModel(
+      OpenAIChatCompletionChoiceMessageModel.textContent(
         role: OpenAIChatMessageRole.user,
-        content: 'Say hello in five words.',
+        text: 'Say hello in five words.',
       ),
     ],
   );
 
-  print(completion.choices.first.message.content);
+  print(completion.choices.first.message.content?.first.text);
 }
 ```
 
@@ -97,7 +99,7 @@ Chat Completions deltas:
 final chunks = client.chat.createStream(model: 'gpt-4o', messages: messages);
 
 await for (final chunk in chunks) {
-  stdout.write(chunk.choices.first.delta?.content);
+  stdout.write(chunk.choices.first.delta.content);
 }
 ```
 
@@ -125,11 +127,17 @@ Images emit partial results as they render (`createStream`), and stored completi
 | Videos (generate, remix, download) | `client.videos` |
 | Realtime sessions and client secrets | `client.realtime` |
 | Skills | `client.skills` |
+| ChatKit (sessions, threads) | `client.chatkit` |
+| Live sessions | `client.live` |
+| Decisions | `client.decisions` |
+| Safety alerts and cases | `client.safety` |
+| Vaults (credentials) | `client.vaults` |
+| Webhook endpoints (project + organization) | `client.webhookEndpoints` / `client.organizationWebhooks` |
 | Content provenance checks | `client.provenance` |
 | Administration (projects, users, invites, audit logs, costs, rate limits, API keys) | `client.organization` |
 | Completions and Edits (legacy) | `client.completion` / `client.edit` |
 
-Not planned: Assistants v1 and Threads (superseded by the Responses API), ChatKit.
+Not planned: Assistants v1 and Threads (superseded by the Responses API), and the beta Agents API. Everything else in the current OpenAI spec (OpenAPI 2.3.0) is covered; [doc/api-audit-2.3.0.md](./doc/api-audit-2.3.0.md) has the wave-by-wave audit.
 
 ## Resilience
 
@@ -206,15 +214,23 @@ Error payloads are normalized across providers. Whether a provider returns `{"er
 
 ## Configuration
 
-Per-client options: `apiKey`, `organization`, `baseUrl`, `version`, `requestsTimeOut`, `extraHeaders`.
+Per-client options: `apiKey`, `organization`, `baseUrl`, `version`, `requestsTimeOut`, `extraHeaders`, `retryPolicy`, `azure`.
 
 Global facade equivalents: `OpenAI.apiKey`, `OpenAI.organization`, `OpenAI.baseUrl`, `OpenAI.requestsTimeOut`, plus `OpenAI.showLogs` and `OpenAI.showResponsesLogs` for request debugging.
 
 Reasoning models (o-series, GPT-5 family): pass `reasoningEffort: 'low'` and use `maxTokens`, which maps to `max_completion_tokens`. Incompatible sampling parameters are rejected by the API; use `extraParams` to pass anything not yet modeled.
 
-## Migrating from 6.x / 7.x
+## Migrating to 9.0.0
 
-Nothing breaks if you used the global facade. To adopt per-client instances, replace global configuration with construction:
+9.0.0 aligns every endpoint with the OpenAPI 2.3.0 spec. Basic calls through either facade keep working; these signatures changed (full before/after list in [CHANGELOG.md](./CHANGELOG.md)):
+
+- `responses.compact` now takes `model` instead of `responseId`
+- `audio.createVoiceConsent` requires `name` and `language`
+- Spend limits/alerts use spec shapes and paths (`thresholdAmount` in cents, `/organization/spend_alerts`); `OpenAISpendLimits.update` signature changed
+- `organization.rateLimits.list` requires `projectId`; organization list params renamed where the spec differs (`emails`, `page` pagination, `ownerProjectAccess` string enum)
+- `groups.addUsers` replaced by singular `addUser`; `serviceAccounts.create` no longer takes `role`; `dataRetention` updates take `retentionType`
+
+If you used the global facade, keep using it — or adopt per-client instances by replacing global configuration with construction:
 
 ```dart
 // Before (still supported)

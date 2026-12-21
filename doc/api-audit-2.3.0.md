@@ -4,7 +4,7 @@ Source of truth: official OpenAPI spec (`info.version` 2.3.0, 437 operations,
 272 paths). Plugin audited per-resource: path, method, request shape, response
 model.
 
-## Wave 1 — done (uncommitted on main)
+## Wave 1 — done (shipped in 9.0.0)
 
 ### P0 bug fixes (requests the real API would reject)
 - `responses.compact`: sent `{response_id}`; spec requires `model`. Rewritten:
@@ -33,9 +33,10 @@ model.
 - Spend alerts: `retrieveAlert`, `updateAlert` added alongside path fix.
 
 Decision kept for compat: `audio.listVoices` (GET /audio/voices) does not exist
-in the spec (only POST/DELETE). Kept for now; remove in a major bump.
+in the spec (only POST/DELETE). Kept through 9.0.0 for backward compatibility;
+remove in the next major bump.
 
-## Wave 2 — done (uncommitted on main)
+## Wave 2 — done (shipped in 9.0.0)
 
 Implemented + tested (`test/api_audit_wave2_test.dart`, 20 tests):
 
@@ -54,15 +55,15 @@ Implemented + tested (`test/api_audit_wave2_test.dart`, 20 tests):
   `compact` gained `tools`, `image`, `prompt_cache_options`. Response model
   parses `object`, `completed_at`, `user`, `prompt_cache_retention`.
 - Images `create`/`edit`: `stream`, `safety_identifier`, `frame_count`,
-  `frame_duration_ms`, `complexity`, `svg` (object; JSON-encoded on edit),
+  `frame_duration_ms`, `complexity`, `svg` (object; flattened to `svg[key]` multipart fields on edit — see second review),
   `moderation`, `encrypted_edit_state`, `markup`; `output_format` enum gained
   `gif`/`svg`. New `variationResponse()` returns the full `OpenAIImageModel`
   wrapper; `variation()` signature unchanged (delegates, returns `data`).
 - Audio speech: `stream_format`, `customVoiceId` (sends voice as `{id}`);
   `marin`/`cedar` voices; `diarized_json` response format. Transcription:
   `languages`, `keywords`, `stream`, `known_speaker_names`,
-  `known_speaker_references` (comma-joined `name[]` fields, same convention as
-  pre-existing `timestamp_granularities[]`/`include[]`).
+  `known_speaker_references` (encoded as repeated multipart parts — see review
+  fixes below).
 - Path/method bug fixes found by re-audit: realtime `hangupCall` now
   `POST /v1/realtime/calls/{id}/hangup` (was DELETE on wrong path);
   evals `cancel` now appends `/cancel`; container file create no longer
@@ -105,7 +106,7 @@ Speech: `stream_format` missing; custom voice `{id}` not accepted
 missing; `timestamp_granularities`/`include` sent as joined-comma multipart —
 verify against spec (suspect).
 
-## Waves 5–8 — organization admin, done (uncommitted on main)
+## Waves 5–8 — organization admin, done (shipped in 9.0.0)
 
 All 124 originally-missing org ops now implemented. Drift fixed:
 - `OpenAIRateLimits.list` requires `projectId` -> project rate_limits path
@@ -143,7 +144,7 @@ Added across waves 5–8 (organization.dart unless noted):
   parity with create.
 - Chat message equality includes name/refusal/audio/functionCall.
 
-## Wave 4 — new resources, done (uncommitted on main)
+## Wave 4 — new resources, done (shipped in 9.0.0)
 
 Raw-Map pattern (like the provenance class): `decisions.create`,
 `safety.getAlert`/`getCase`, `chatkit` (sessions create/cancel, threads
@@ -154,7 +155,7 @@ rotate_secret, test, event types), org `organization/webhook_endpoints`
 (same). All follow the spec paths/operations exactly; ChatKit automatically
 sends the `OpenAI-Beta: chatkit_beta=v1` header the API requires. Empty 200
 bodies (live accept/hangup/refer/reject) decode to `{}` instead of crashing.
-Still remote: `agents` (64 ops, beta), `assistants` + `threads` (23,
+Still missing by design: `agents` (64 ops, beta), `assistants` + `threads` (23,
 deprecated Assistants API — skip unless asked).
 
 ## Mock-verification note
