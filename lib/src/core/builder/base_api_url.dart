@@ -65,6 +65,38 @@ abstract class BaseApiUrlBuilder {
     return apiLink;
   }
 
+  /// Like [buildWithQuery] but supports repeated query parameters
+  /// (array params such as `project_ids`, `event_types[]`).
+  static String buildWithQueryAll({
+    required String endpoint,
+    required Map<String, List<String>> query,
+    String? id,
+    OpenAIClientConfig? config,
+  }) {
+    final baseUrl = config?.baseUrl ?? OpenAIConfig.baseUrl;
+    final version = config?.version ?? OpenAIConfig.version;
+    final usedEndpoint = _handleEndpointsStarting(endpoint);
+
+    var apiLink = baseUrl;
+    apiLink += '/$version';
+    apiLink += usedEndpoint;
+
+    if (id != null && id.isNotEmpty) {
+      apiLink = '$apiLink/$id';
+    }
+
+    if (query.isNotEmpty) {
+      final qs = [
+        for (final e in query.entries)
+          for (final v in e.value)
+            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(v)}',
+      ].join('&');
+      apiLink += '?$qs';
+    }
+
+    return apiLink;
+  }
+
   // This is used to handle the endpoints that don't start with a slash.
   static String _handleEndpointsStarting(String endpoint) {
     return endpoint.startsWith('/') ? endpoint : '/$endpoint';

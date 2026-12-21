@@ -19,5 +19,14 @@ abstract class EditInterface {
     OpenAIImageResponseFormat? responseFormat,
     OpenAIImageSize? size,
     String? user,
+    bool? stream,
+    String? safetyIdentifier,
+    String? moderation,
+    int? frameCount,
+    int? frameDurationMs,
+    String? complexity,
+    Map<String, dynamic>? svg,
+    String? encryptedEditState,
+    String? markup,
   });
 }

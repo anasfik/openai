@@ -4,9 +4,11 @@ import 'package:dart_openai/src/core/config/retry_policy.dart';
 import 'package:dart_openai/src/instance/audio/audio.dart';
 import 'package:dart_openai/src/instance/batch/batch.dart';
 import 'package:dart_openai/src/instance/chat/chat.dart';
+import 'package:dart_openai/src/instance/chatkit/chatkit.dart';
 import 'package:dart_openai/src/instance/completion/completion.dart';
 import 'package:dart_openai/src/instance/containers/container.dart';
 import 'package:dart_openai/src/instance/conversations/conversations.dart';
+import 'package:dart_openai/src/instance/decisions/decisions.dart';
 import 'package:dart_openai/src/instance/edits/edits.dart';
 import 'package:dart_openai/src/instance/embedding/embedding.dart';
 import 'package:dart_openai/src/instance/evals/evals.dart';
@@ -15,16 +17,21 @@ import 'package:dart_openai/src/instance/fine_tunes/fine_tunes.dart';
 import 'package:dart_openai/src/instance/fine_tuning/fine_tuning.dart';
 import 'package:dart_openai/src/instance/graders/graders.dart';
 import 'package:dart_openai/src/instance/images/images.dart';
+import 'package:dart_openai/src/instance/live/live.dart';
 import 'package:dart_openai/src/instance/model/model.dart';
 import 'package:dart_openai/src/instance/moderations/moderations.dart';
 import 'package:dart_openai/src/instance/organization/organization.dart';
+import 'package:dart_openai/src/instance/organization/webhook_endpoints.dart';
 import 'package:dart_openai/src/instance/provenance/provenance.dart';
 import 'package:dart_openai/src/instance/realtime/realtime.dart';
 import 'package:dart_openai/src/instance/responses/responses.dart';
+import 'package:dart_openai/src/instance/safety/safety.dart';
 import 'package:dart_openai/src/instance/skills/skills.dart';
 import 'package:dart_openai/src/instance/uploads/uploads.dart';
+import 'package:dart_openai/src/instance/vaults/vaults.dart';
 import 'package:dart_openai/src/instance/vector_stores/vector_stores.dart';
 import 'package:dart_openai/src/instance/videos/videos.dart';
+import 'package:dart_openai/src/instance/webhook_endpoints/webhook_endpoints.dart';
 
 /// An isolated OpenAI API client.
 ///
@@ -140,4 +147,26 @@ class OpenAIClient {
 
   /// Organization administration endpoints.
   OpenAIOrganization get organization => OpenAIOrganization(config);
+
+  /// Decisions endpoints.
+  OpenAIDecisions get decisions => OpenAIDecisions(config);
+
+  /// Safety endpoints (alerts and cases).
+  OpenAISafety get safety => OpenAISafety(config);
+
+  /// ChatKit endpoints (sessions and threads).
+  OpenAIChatKit get chatkit => OpenAIChatKit(config);
+
+  /// Live sessions endpoints.
+  OpenAILive get live => OpenAILive(config);
+
+  /// Vaults and credentials endpoints.
+  OpenAIVaults get vaults => OpenAIVaults(config);
+
+  /// Project-scoped webhook endpoints.
+  OpenAIWebhookEndpoints get webhookEndpoints => OpenAIWebhookEndpoints(config);
+
+  /// Organization-scoped webhook endpoints (admin key required).
+  OpenAIOrgWebhookEndpoints get organizationWebhooks =>
+      OpenAIOrgWebhookEndpoints(config);
 }

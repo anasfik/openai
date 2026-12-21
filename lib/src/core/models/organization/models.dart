@@ -199,43 +199,88 @@ class AdminApiKey {
 
 class OrgSpendLimit {
   final String id;
+
+  /// Legacy fields kept for compatibility with older payloads.
   final double? hardLimitUsd;
   final double? softLimitUsd;
+
+  /// Spec fields (`OrganizationSpendLimitResource` /
+  /// `ProjectSpendLimitResource`).
+  final String? object;
+  final int? thresholdAmount;
+  final String? currency;
+  final String? interval;
+  final String? enforcement;
+  final Map<String, dynamic>? notificationChannel;
 
   OrgSpendLimit({
     required this.id,
     this.hardLimitUsd,
     this.softLimitUsd,
+    this.object,
+    this.thresholdAmount,
+    this.currency,
+    this.interval,
+    this.enforcement,
+    this.notificationChannel,
   });
 
   factory OrgSpendLimit.fromMap(Map<String, dynamic> map) {
     return OrgSpendLimit(
-      id: map['id'] as String? ?? '',
+      id: map['id']?.toString() ?? '',
       hardLimitUsd: (map['hard_limit_usd'] as num?)?.toDouble(),
       softLimitUsd: (map['soft_limit_usd'] as num?)?.toDouble(),
+      object: map['object']?.toString(),
+      thresholdAmount: (map['threshold_amount'] as num?)?.toInt(),
+      currency: map['currency']?.toString(),
+      interval: map['interval']?.toString(),
+      enforcement: map['enforcement']?.toString(),
+      notificationChannel: map['notification_channel'] is Map
+          ? Map<String, dynamic>.from(map['notification_channel'] as Map)
+          : null,
     );
   }
 }
 
 class OrgSpendAlert {
   final String id;
+
+  /// Spec fields (threshold in cents, e.g. 2500 = $25.00).
+  final int? thresholdAmount;
+  final String? currency;
+  final String? interval;
+  final Map<String, dynamic>? notificationChannel;
+
+  /// Legacy fields kept for compatibility with older payloads.
   final String? projectId;
   final String? teamId;
   final double? thresholdUsd;
 
   OrgSpendAlert({
     required this.id,
+    this.thresholdAmount,
+    this.currency,
+    this.interval,
+    this.notificationChannel,
     this.projectId,
     this.teamId,
     this.thresholdUsd,
   });
 
   factory OrgSpendAlert.fromMap(Map<String, dynamic> map) {
+    final amount = (map['threshold_amount'] as num?)?.toInt();
     return OrgSpendAlert(
       id: map['id'] as String? ?? '',
+      thresholdAmount: amount,
+      currency: map['currency'] as String?,
+      interval: map['interval'] as String?,
+      notificationChannel: map['notification_channel'] is Map<String, dynamic>
+          ? map['notification_channel'] as Map<String, dynamic>
+          : null,
       projectId: map['project_id'] as String?,
       teamId: map['team_id'] as String?,
-      thresholdUsd: (map['threshold_usd'] as num?)?.toDouble(),
+      thresholdUsd: (map['threshold_usd'] as num?)?.toDouble() ??
+          (amount != null ? amount / 100 : null),
     );
   }
 }
@@ -284,18 +329,18 @@ class OrgServiceAccount {
 }
 
 class DataRetentionConfig {
-  final String id;
-  final int retentionWindowDays;
+  final String object;
+  final String type;
 
   DataRetentionConfig({
-    required this.id,
-    required this.retentionWindowDays,
+    required this.object,
+    required this.type,
   });
 
   factory DataRetentionConfig.fromMap(Map<String, dynamic> map) {
     return DataRetentionConfig(
-      id: map['id'] as String? ?? '',
-      retentionWindowDays: (map['retention_window_days'] as num?)?.toInt() ?? 0,
+      object: map['object'] as String? ?? '',
+      type: map['type'] as String? ?? '',
     );
   }
 }

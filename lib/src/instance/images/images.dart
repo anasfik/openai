@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dart_openai/src/core/builder/base_api_url.dart';
 import 'package:dart_openai/src/core/config/client_config.dart';
 import 'package:dart_openai/src/core/enum.dart';
@@ -88,8 +90,19 @@ interface class OpenAIImages implements OpenAIImagesBase {
     OpenAIImageSize? size,
     OpenAIImageStyle? style,
     String? user,
+    bool? stream,
+    String? safetyIdentifier,
+    int? frameCount,
+    int? frameDurationMs,
+    String? complexity,
+    Map<String, dynamic>? svg,
     http.Client? client,
   }) async {
+    if (stream == true) {
+      throw ArgumentError(
+          'stream: true is not supported by create(); use createStream() '
+          'for streamed image generation events.');
+    }
     const generations = '/generations';
 
     return OpenAINetworkingClient.post(
@@ -108,6 +121,12 @@ interface class OpenAIImages implements OpenAIImagesBase {
         if (outputFormat != null) 'output_format': outputFormat.name,
         if (partialImages != null) 'partial_images': partialImages,
         if (style != null) 'style': style.name,
+        if (stream != null) 'stream': stream,
+        if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+        if (frameCount != null) 'frame_count': frameCount,
+        if (frameDurationMs != null) 'frame_duration_ms': frameDurationMs,
+        if (complexity != null) 'complexity': complexity,
+        if (svg != null) 'svg': svg,
       },
       client: client,
       config: _config,
@@ -172,13 +191,38 @@ interface class OpenAIImages implements OpenAIImagesBase {
     OpenAIImageResponseFormat? responseFormat,
     OpenAIImageSize? size,
     String? user,
+    bool? stream,
+    String? safetyIdentifier,
+    String? moderation,
+    int? frameCount,
+    int? frameDurationMs,
+    String? complexity,
+    Map<String, dynamic>? svg,
+    String? encryptedEditState,
+    String? markup,
   }) async {
+    if (stream == true) {
+      throw ArgumentError(
+          'stream: true is not supported by edit(); streamed image edits '
+          'are not implemented yet.');
+    }
     const edit = '/edits';
+
+    // Multipart svg options are flattened to svg[key] fields (spec).
+    final svgFields = <String, String>{
+      if (svg != null)
+        for (final e in svg.entries)
+          'svg[${e.key}]':
+              e.value is String || e.value is num || e.value is bool
+                  ? '${e.value}'
+                  : jsonEncode(e.value),
+    };
 
     return await OpenAINetworkingClient.imageEditForm<OpenAIImageModel>(
         image: image,
         mask: mask,
         body: {
+          ...svgFields,
           if (model != null) 'model': model,
           'prompt': prompt,
           if (n != null) 'n': n.toString(),
@@ -192,6 +236,16 @@ interface class OpenAIImages implements OpenAIImagesBase {
           if (outputFormat != null) 'output_format': outputFormat.name,
           if (quality != null) 'quality': quality.value,
           if (user != null) 'user': user,
+          if (stream != null) 'stream': stream.toString(),
+          if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+          if (moderation != null) 'moderation': moderation,
+          if (frameCount != null) 'frame_count': frameCount.toString(),
+          if (frameDurationMs != null)
+            'frame_duration_ms': frameDurationMs.toString(),
+          if (complexity != null) 'complexity': complexity,
+          if (encryptedEditState != null)
+            'encrypted_edit_state': encryptedEditState,
+          if (markup != null) 'markup': markup,
         },
         onSuccess: (Map<String, dynamic> response) {
           return OpenAIImageModel.fromMap(response);
@@ -244,9 +298,31 @@ interface class OpenAIImages implements OpenAIImagesBase {
     OpenAIImageSize? size,
     String? user,
   }) async {
+    final res = await variationResponse(
+      image: image,
+      model: model,
+      n: n,
+      responseFormat: responseFormat,
+      size: size,
+      user: user,
+    );
+    return res.data;
+  }
+
+  /// Like [variation] but returns the full images response wrapper
+  /// (created/background/usage), not just the data list.
+  @override
+  Future<OpenAIImageModel> variationResponse({
+    required OpenAIFile image,
+    String? model,
+    int? n,
+    OpenAIImageResponseFormat? responseFormat,
+    OpenAIImageSize? size,
+    String? user,
+  }) async {
     const variations = '/variations';
 
-    return OpenAINetworkingClient.imageVariationForm<List<OpenAIImageData>>(
+    return OpenAINetworkingClient.imageVariationForm<OpenAIImageModel>(
         image: image,
         body: {
           if (model != null) 'model': model,
@@ -255,13 +331,7 @@ interface class OpenAIImages implements OpenAIImagesBase {
           if (responseFormat != null) 'response_format': responseFormat.value,
           if (user != null) 'user': user,
         },
-        onSuccess: (Map<String, dynamic> response) {
-          return [
-            ...(response['data'] as List).map(
-              (e) => OpenAIImageData.fromMap(e),
-            ),
-          ];
-        },
+        onSuccess: OpenAIImageModel.fromMap,
         to: BaseApiUrlBuilder.buildFor(_config, endpoint + variations),
         config: _config);
   }

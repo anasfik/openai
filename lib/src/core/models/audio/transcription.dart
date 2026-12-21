@@ -363,3 +363,96 @@ class OpenAITranscriptionVerboseModelUsage {
     );
   }
 }
+
+/// Transcription response for `response_format: diarized_json`. Segments
+/// carry a `speaker` label (e.g. "A"/"B") in addition to timing and text.
+@immutable
+final class OpenAITranscriptionDiarizedModel
+    extends OpenAITranscriptionGeneralModel {
+  final String text;
+  final List<DiarizedSegment>? segments;
+
+  @override
+  int get hashCode => text.hashCode;
+
+  OpenAITranscriptionDiarizedModel({required this.text, this.segments});
+
+  factory OpenAITranscriptionDiarizedModel.fromMap(Map<String, dynamic> json) {
+    return OpenAITranscriptionDiarizedModel(
+      text: json['text'] as String? ?? '',
+      segments: json['segments'] != null
+          ? List<DiarizedSegment>.from((json['segments'] as List).map(
+              (x) => DiarizedSegment.fromMap(Map<String, dynamic>.from(x))))
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'text': text,
+      if (segments != null)
+        'segments': segments!.map((s) => s.toMap()).toList(),
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is OpenAITranscriptionDiarizedModel &&
+        other.text == text &&
+        other.segments == segments;
+  }
+
+  @override
+  String toString() =>
+      'OpenAITranscriptionDiarizedModel(text: $text, segments: $segments)';
+}
+
+final class DiarizedSegment {
+  final String? speaker;
+  final double start;
+  final double end;
+  final String text;
+
+  const DiarizedSegment({
+    this.speaker,
+    required this.start,
+    required this.end,
+    required this.text,
+  });
+
+  factory DiarizedSegment.fromMap(Map<String, dynamic> json) {
+    return DiarizedSegment(
+      speaker: json['speaker']?.toString(),
+      start: (json['start'] as num?)?.toDouble() ?? 0,
+      end: (json['end'] as num?)?.toDouble() ?? 0,
+      text: json['text']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      if (speaker != null) 'speaker': speaker,
+      'start': start,
+      'end': end,
+      'text': text,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is DiarizedSegment &&
+        other.speaker == speaker &&
+        other.start == start &&
+        other.end == end &&
+        other.text == text;
+  }
+
+  @override
+  int get hashCode => Object.hash(speaker, start, end, text);
+
+  @override
+  String toString() =>
+      'DiarizedSegment(speaker: $speaker, start: $start, end: $end, text: $text)';
+}

@@ -18,6 +18,12 @@ abstract class CreateInterface {
     OpenAIImageSize? size,
     OpenAIImageStyle? style,
     String? user,
+    bool? stream,
+    String? safetyIdentifier,
+    int? frameCount,
+    int? frameDurationMs,
+    String? complexity,
+    Map<String, dynamic>? svg,
     http.Client? client,
   });
 }

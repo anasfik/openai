@@ -26,5 +26,15 @@ abstract class CreateInterface {
     int? topLogprobs,
     num? topP,
     String? truncation,
+    String? user,
+    String? promptCacheRetention,
+    Map<String, dynamic>? promptCacheOptions,
+    dynamic backgroundOptions,
+    dynamic accessPrograms,
+    dynamic storageRouting,
+    dynamic image,
+    Map<String, dynamic>? moderation,
+    dynamic contextManagement,
+    Map<String, dynamic>? extraParams,
   });
 }

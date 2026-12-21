@@ -34,14 +34,14 @@ void main() {
                 'https://api.openai.com/v1/organization/usage/completions?start_time=1700000000',
               ),
             );
-            expect(request.url.queryParameters, {
-              'start_time': '1700000000',
-              'end_time': '1700086400',
-              'bucket_width': '86400',
-              'project_ids': 'proj_1,proj_2',
-              'group_by': 'model',
-              'after': 'b0',
-              'limit': '2',
+            expect(request.url.queryParametersAll, {
+              'start_time': ['1700000000'],
+              'end_time': ['1700086400'],
+              'bucket_width': ['86400'],
+              'project_ids': ['proj_1', 'proj_2'],
+              'group_by': ['model'],
+              'page': ['1'],
+              'limit': ['2'],
             });
             return null;
           });
@@ -53,7 +53,7 @@ void main() {
             bucketWidth: 86400,
             projectIds: ['proj_1', 'proj_2'],
             groupBy: ['model'],
-            after: 'b0',
+            page: 1,
             limit: 2,
           );
 
@@ -106,23 +106,24 @@ void main() {
       expect(limit.softLimitUsd, 80);
     });
 
-    test('spend_limit post sends usd body', () async {
+    test('spend_limit post sends spec threshold body', () async {
       final mock = MockClient();
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
           body: {
-            'id': 'sl_1',
-            'hard_limit_usd': 500,
+            'threshold_amount': 50000,
+            'currency': 'USD',
+            'interval': 'month',
           },
           assertRequest: (request) {
             expect(request.method, 'POST');
             final body = decodedJsonBody(request);
-            expect(body['hard_limit_usd'], 500.0);
-            expect(body.containsKey('soft_limit_usd'), isFalse);
+            expect(body['threshold_amount'], 50000);
+            expect(body.containsKey('hard_limit_usd'), isFalse);
             return null;
           });
 
-      await client().spendLimits.update(hardLimitUsd: 500);
+      await client().spendLimits.update(thresholdAmount: 50000);
     });
 
     test('alert create then delete round trip', () async {
@@ -131,17 +132,23 @@ void main() {
       mock.expectJson(
           body: {
             'id': 'al_1',
-            'threshold_usd': 25,
-            'project_id': 'proj_3',
+            'threshold_amount': 2500,
+            'currency': 'USD',
+            'interval': 'month',
+            'notification_channel': {
+              'type': 'email',
+              'recipients': ['fin@example.com'],
+            },
           },
           assertRequest: (request) {
             expect(
               request.url.toString(),
-              'https://api.openai.com/v1/organization/spend_limit/alerts',
+              'https://api.openai.com/v1/organization/spend_alerts',
             );
             final body = decodedJsonBody(request);
-            expect(body['threshold_usd'], 25.0);
-            expect(body['project_id'], 'proj_3');
+            expect(body['threshold_amount'], 2500);
+            expect(body['notification_channel']['recipients'],
+                ['fin@example.com']);
             return null;
           });
       mock.expectJson(
@@ -153,15 +160,15 @@ void main() {
             expect(request.method, 'DELETE');
             expect(
               request.url.toString(),
-              'https://api.openai.com/v1/organization/spend_limit/alerts/al_1',
+              'https://api.openai.com/v1/organization/spend_alerts/al_1',
             );
             return null;
           });
 
       final org = client();
       final alert = await org.spendLimits.createAlert(
-        thresholdUsd: 25,
-        projectId: 'proj_3',
+        thresholdAmount: 2500,
+        recipients: ['fin@example.com'],
       );
       expect(alert.id, 'al_1');
       expect(await org.spendLimits.deleteAlert(alertId: alert.id), isTrue);
@@ -230,18 +237,16 @@ void main() {
               'https://api.openai.com/v1/organization/groups',
             );
             final body = decodedJsonBody(request);
-            expect(body['name'], 'eng');
-            expect(body['description'], 'engineers');
+            expect(body, {'name': 'eng'});
             return null;
           });
 
-      final group =
-          await client().groups.create(name: 'eng', description: 'engineers');
+      final group = await client().groups.create(name: 'eng');
       expect(group.id, 'grp_1');
       expect(group.name, 'eng');
     });
 
-    test('add users posts user_ids to group users path', () async {
+    test('add user posts singular user_id to group users path', () async {
       final mock = MockClient();
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
@@ -251,13 +256,11 @@ void main() {
               request.url.toString(),
               'https://api.openai.com/v1/organization/groups/grp_1/users',
             );
-            expect(decodedJsonBody(request)['user_ids'], ['user_1', 'user_2']);
+            expect(decodedJsonBody(request), {'user_id': 'user_1'});
             return null;
           });
 
-      await client()
-          .groups
-          .addUsers(groupId: 'grp_1', userIds: ['user_1', 'user_2']);
+      await client().groups.addUser(groupId: 'grp_1', userId: 'user_1');
     });
 
     test('group roles land on roles path', () async {
@@ -307,25 +310,25 @@ void main() {
       expect(deleted, isTrue);
     });
 
-    test('api key delete nests under service account', () async {
+    test('api key create nests under service account', () async {
       final mock = MockClient();
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
-          body: {'deleted': true},
+          body: {'id': 'key_9'},
           assertRequest: (request) {
+            expect(request.method, 'POST');
             expect(
               request.url.toString(),
-              'https://api.openai.com/v1/organization/projects/proj_7/service_accounts/sa_1/api_keys/key_9',
+              'https://api.openai.com/v1/organization/projects/proj_7/service_accounts/sa_1/api_keys',
             );
             return null;
           });
 
-      final deleted = await client().serviceAccounts.deleteApiKey(
+      final res = await client().serviceAccounts.createApiKey(
             projectId: 'proj_7',
             serviceAccountId: 'sa_1',
-            apiKeyId: 'key_9',
           );
-      expect(deleted, isTrue);
+      expect(res['id'], 'key_9');
     });
   });
 
@@ -335,8 +338,8 @@ void main() {
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
           body: {
-            'id': 'dr_1',
-            'retention_window_days': 30,
+            'object': 'project.data_retention',
+            'type': 'zero_data_retention',
           },
           assertRequest: (request) {
             expect(request.method, 'POST');
@@ -344,15 +347,17 @@ void main() {
               request.url.toString(),
               'https://api.openai.com/v1/organization/projects/proj_7/data_retention',
             );
-            expect(decodedJsonBody(request)['retention_window_days'], 30);
+            expect(decodedJsonBody(request),
+                {'retention_type': 'zero_data_retention'});
             return null;
           });
 
       final config = await client().dataRetention.updateForProject(
             projectId: 'proj_7',
-            retentionWindowDays: 30,
+            retentionType: 'zero_data_retention',
           );
-      expect(config.retentionWindowDays, 30);
+      expect(config.object, 'project.data_retention');
+      expect(config.type, 'zero_data_retention');
     });
   });
 

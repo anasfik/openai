@@ -84,13 +84,27 @@ enum OpenAIImageInputFidelity {
 
 enum OpenAIAudioTimestampGranularity { word, segment }
 
-enum OpenAIAudioResponseFormat { json, text, srt, verbose_json, vtt }
+enum OpenAIAudioResponseFormat {
+  json,
+  text,
+  srt,
+  verbose_json,
+  vtt,
+  diarized_json
+}
 
 enum OpenAIAudioSpeechResponseFormat { mp3, opus, aac, flac, wav, pcm }
 
 enum OpenAIAudioChunkingStrategy { auto, server_vad }
 
-enum OpenAIChatMessageRole { system, user, assistant, function, tool }
+enum OpenAIChatMessageRole {
+  system,
+  user,
+  assistant,
+  function,
+  tool,
+  developer
+}
 
 enum OpenAIAudioVoice {
   alloy('alloy'),
@@ -103,7 +117,9 @@ enum OpenAIAudioVoice {
   nova('nova'),
   sage('sage'),
   shimmer('shimmer'),
-  verse('verse');
+  verse('verse'),
+  marin('marin'),
+  cedar('cedar');
 
   final String name;
   const OpenAIAudioVoice(this.name);

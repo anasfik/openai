@@ -341,6 +341,7 @@ abstract class OpenAINetworkingClient {
     String fileField = 'file',
     Map<String, dynamic> Function(String rawResponse)? responseMapAdapter,
     List<http.MultipartFile> extraFiles = const [],
+    List<MapEntry<String, String>> repeatedFields = const [],
     OpenAIClientConfig? config,
   }) async {
     assert(file != null || extraFiles.isNotEmpty, 'Provide a file to upload.');
@@ -351,6 +352,7 @@ abstract class OpenAINetworkingClient {
         if (file != null) multipartFromOpenAIFile(fileField, file),
         ...extraFiles,
       ],
+      repeatedFields: repeatedFields,
       config: config,
     );
 
@@ -488,29 +490,67 @@ abstract class OpenAINetworkingClient {
     required String to,
     required Map<String, String> fields,
     required List<http.MultipartFile> files,
+    List<MapEntry<String, String>> repeatedFields = const [],
     OpenAIClientConfig? config,
   }) async {
     OpenAILogger.logStartRequest(to);
 
-    final request =
-        http.MultipartRequest(OpenAIStrings.postMethod, Uri.parse(to));
+    final http.StreamedResponse response;
+    if (repeatedFields.isEmpty) {
+      response = await _sendMultipart(
+        () {
+          final retryRequest =
+              http.MultipartRequest(OpenAIStrings.postMethod, Uri.parse(to));
+          retryRequest.headers.addAll(_headers(config));
+          retryRequest.fields.addAll(fields);
+          retryRequest.files.addAll(files);
+          return retryRequest;
+        },
+        timeout: _timeout(config),
+        config: config,
+      );
+    } else {
+      // http.MultipartRequest cannot emit repeated field names; build the
+      // multipart body manually so array fields become repeated parts
+      // (comma-joining corrupts values that contain commas, e.g. data URLs).
+      final boundary = '----dartOpenAI${DateTime.now().microsecondsSinceEpoch}';
+      final fileParts = <(http.MultipartFile, Uint8List)>[];
+      for (final f in files) {
+        fileParts.add((f, await f.finalize().toBytes()));
+      }
+      final builder = BytesBuilder();
+      void addField(String name, String value) {
+        builder.add(utf8.encode(
+            '--$boundary\r\nContent-Disposition: form-data; name="$name"\r\n\r\n$value\r\n'));
+      }
 
-    request.headers.addAll(_headers(config));
-    request.fields.addAll(fields);
-    request.files.addAll(files);
+      fields.forEach(addField);
+      for (final e in repeatedFields) {
+        addField(e.key, e.value);
+      }
+      for (final (f, bytes) in fileParts) {
+        builder.add(utf8.encode(
+            '--$boundary\r\nContent-Disposition: form-data; name="${f.field}"; filename="${f.filename}"\r\nContent-Type: ${f.contentType}\r\n\r\n'));
+        builder.add(bytes);
+        builder.add(utf8.encode('\r\n'));
+      }
+      builder.add(utf8.encode('--$boundary--\r\n'));
+      final bodyBytes = builder.toBytes();
 
-    final response = await _sendMultipart(
-      () {
-        final retryRequest =
-            http.MultipartRequest(OpenAIStrings.postMethod, Uri.parse(to));
-        retryRequest.headers.addAll(_headers(config));
-        retryRequest.fields.addAll(fields);
-        retryRequest.files.addAll(files);
-        return retryRequest;
-      },
-      timeout: _timeout(config),
-      config: config,
-    );
+      http.BaseRequest buildRequest() {
+        final req = http.Request(OpenAIStrings.postMethod, Uri.parse(to));
+        req.headers.addAll(_headers(config));
+        req.headers['content-type'] = 'multipart/form-data; boundary=$boundary';
+        req.bodyBytes = bodyBytes;
+        return req;
+      }
+
+      response = await _sendMultipart(
+        buildRequest,
+        timeout: _timeout(config),
+        config: config,
+      );
+    }
 
     OpenAILogger.requestToWithStatusCode(to, response.statusCode);
 
@@ -559,6 +599,8 @@ abstract class OpenAINetworkingClient {
   }
 
   static Map<String, dynamic> decodeToMap(String responseBody) {
+    // Some 2xx responses (e.g. Live accept/hangup) have an empty body.
+    if (responseBody.trim().isEmpty) return <String, dynamic>{};
     try {
       return jsonDecode(responseBody) as Map<String, dynamic>;
     } catch (e) {

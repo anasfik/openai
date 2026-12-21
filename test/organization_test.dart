@@ -194,13 +194,13 @@ void main() {
             'has_more': false,
           },
           assertRequest: (request) {
-            expect(request.url.queryParameters, {
-              'effective_at[gt]': '50',
-              'effective_at[lt]': '200',
-              'resource_name': 'api_key',
-              'event_types[]': 'api_key.updated,project.created',
-              'limit': '10',
-              'after': 'log_0',
+            expect(request.url.queryParametersAll, {
+              'effective_at[gt]': ['50'],
+              'effective_at[lt]': ['200'],
+              'resource_ids[]': ['api_key'],
+              'event_types[]': ['api_key.updated', 'project.created'],
+              'limit': ['10'],
+              'after': ['log_0'],
             });
             return null;
           });
@@ -211,7 +211,7 @@ void main() {
       final page = await client.auditLogs.list(
         effectiveAtGt: 50,
         effectiveAtLt: 200,
-        resourceContains: 'api_key',
+        resourceIds: ['api_key'],
         eventTypes: ['api_key.updated', 'project.created'],
         limit: 10,
         after: 'log_0',
@@ -274,7 +274,7 @@ void main() {
       final client = OpenAIOrganization(
         const OpenAIClientConfig(apiKey: 'sk-a'),
       );
-      final page = await client.rateLimits.list();
+      final page = await client.rateLimits.list(projectId: 'proj_1');
 
       expect(page.data.single.model, 'gpt-4');
       expect(
@@ -283,21 +283,21 @@ void main() {
       );
     });
 
-    test('admin api key create posts body with optional scope', () async {
+    test('admin api key create posts body with expires_in_seconds', () async {
       final mock = MockClient();
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
         body: {
           'id': 'key_1',
           'name': 'ops',
-          'scope': 'registry.write',
           'value': 'sk-admin-1',
           'created_at': 30,
         },
         assertRequest: (request) {
           final body = decodedJsonBody(request);
           expect(body['name'], 'ops');
-          expect(body['scope'], 'registry.write');
+          expect(body['expires_in_seconds'], 3600);
+          expect(body.containsKey('scope'), isFalse);
           return null;
         },
       );
@@ -307,10 +307,9 @@ void main() {
       );
       final key = await client.adminApiKeys.create(
         name: 'ops',
-        scope: 'registry.write',
+        expiresInSeconds: 3600,
       );
       expect(key.value, 'sk-admin-1');
-      expect(key.scope, 'registry.write');
     });
 
     test('admin api key delete sends DELETE to key path', () async {

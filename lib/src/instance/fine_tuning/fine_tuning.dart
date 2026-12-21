@@ -25,7 +25,7 @@ class OpenAIFineTuning {
     Map<String, dynamic>? hyperparameters,
     String? suffix,
     int? seed,
-    Map<String, dynamic>? integrations,
+    List<Map<String, dynamic>>? integrations,
   }) async {
     return OpenAINetworkingClient.post(
       to: BaseApiUrlBuilder.buildFor(_config, _jobs),
@@ -36,6 +36,7 @@ class OpenAIFineTuning {
         if (hyperparameters != null) 'hyperparameters': hyperparameters,
         if (suffix != null) 'suffix': suffix,
         if (seed != null) 'seed': seed,
+        if (integrations != null) 'integrations': integrations,
       },
       onSuccess: OpenAIFineTuningJob.fromMap,
       config: _config,
@@ -113,6 +114,70 @@ class OpenAIFineTuning {
           .whereType<Map<String, dynamic>>()
           .map(OpenAIFineTuningEvent.fromMap)
           .toList(),
+      config: _config,
+    );
+  }
+
+  String _permissions(String checkpoint) =>
+      '$_endpoint/checkpoints/$checkpoint/permissions';
+
+  /// Lists checkpoint permissions.
+  Future<List<OpenAIFineTuningCheckpointPermission>> listCheckpointPermissions({
+    required String checkpoint,
+    String? projectId,
+    String? after,
+    int? limit,
+    String? order,
+  }) async {
+    return OpenAINetworkingClient.get<
+        List<OpenAIFineTuningCheckpointPermission>>(
+      from: BaseApiUrlBuilder.buildWithQuery(
+        endpoint: _permissions(checkpoint),
+        query: {
+          if (projectId != null) 'project_id': projectId,
+          if (after != null) 'after': after,
+          if (limit != null) 'limit': limit.toString(),
+          if (order != null) 'order': order,
+        },
+        config: _config,
+      ),
+      onSuccess: (response) => (response['data'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OpenAIFineTuningCheckpointPermission.fromMap)
+          .toList(),
+      config: _config,
+    );
+  }
+
+  /// Grants projects access to a checkpoint; returns the permission list.
+  Future<List<OpenAIFineTuningCheckpointPermission>>
+      createCheckpointPermission({
+    required String checkpoint,
+    required List<String> projectIds,
+  }) async {
+    return OpenAINetworkingClient.post<
+        List<OpenAIFineTuningCheckpointPermission>>(
+      to: BaseApiUrlBuilder.buildFor(_config, _permissions(checkpoint)),
+      body: {'project_ids': projectIds},
+      onSuccess: (response) => (response['data'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OpenAIFineTuningCheckpointPermission.fromMap)
+          .toList(),
+      config: _config,
+    );
+  }
+
+  /// Deletes a checkpoint permission. Returns the raw response map.
+  Future<Map<String, dynamic>> deleteCheckpointPermission({
+    required String checkpoint,
+    required String permissionId,
+  }) async {
+    return OpenAINetworkingClient.delete(
+      from: BaseApiUrlBuilder.buildFor(
+        _config,
+        '${_permissions(checkpoint)}/$permissionId',
+      ),
+      onSuccess: (response) => response,
       config: _config,
     );
   }

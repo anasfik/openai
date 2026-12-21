@@ -34,7 +34,7 @@ class OpenAIEvalRun {
   factory OpenAIEvalRun.fromMap(Map<String, dynamic> map) {
     return OpenAIEvalRun(
       createdAt: map['created_at']?.toInt() ?? 0,
-      dataSource: EvalRunDataSource.fromMap(map['data_source']),
+      dataSource: EvalRunDataSource.fromMap(map['data_source'] ?? {}),
       error: Map<String, dynamic>.from(map['error'] ?? {}),
       evalId: map['eval_id'] ?? '',
       id: map['id'] ?? '',

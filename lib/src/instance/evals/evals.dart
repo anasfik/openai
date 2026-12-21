@@ -178,7 +178,7 @@ class OpenAIEvals implements OpenAIEvalsBase {
           return OpenAIEvalRun.fromMap(response);
         },
         to: BaseApiUrlBuilder.buildFor(
-            _config, endpoint, '$evalId/runs/$runId'),
+            _config, endpoint, '$evalId/runs/$runId/cancel'),
         config: _config);
   }
 

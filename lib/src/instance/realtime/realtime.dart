@@ -113,11 +113,12 @@ class OpenAIRealtime {
     );
   }
 
-  /// Hangs up a SIP call (`DELETE /realtime/calls/{call_id}`).
+  /// Hangs up a SIP call (`POST /realtime/calls/{call_id}/hangup`).
   /// Raw response map.
   Future<Map<String, dynamic>> hangupCall({required String callId}) async {
-    return OpenAINetworkingClient.delete(
-      from: BaseApiUrlBuilder.buildFor(_config, _callEndpoint(callId)),
+    return OpenAINetworkingClient.post(
+      to: BaseApiUrlBuilder.buildFor(
+          _config, '${_callEndpoint(callId)}/hangup'),
       onSuccess: (response) => response,
       config: _config,
     );

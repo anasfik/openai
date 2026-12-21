@@ -194,15 +194,15 @@ void main() {
       await realtime().rejectCall(callId: 'call_2');
     });
 
-    test('hangupCall DELETEs /v1/realtime/calls/{id}', () async {
+    test('hangupCall POSTs /v1/realtime/calls/{id}/hangup', () async {
       final mock = MockClient();
       OpenAINetworkingClient.clientFactory = () => mock;
       mock.expectJson(
         body: {},
         assertRequest: (request) {
-          expect(request.method, 'DELETE');
+          expect(request.method, 'POST');
           expect(request.url.toString(),
-              'https://api.openai.com/v1/realtime/calls/call_3');
+              'https://api.openai.com/v1/realtime/calls/call_3/hangup');
           return null;
         },
       );

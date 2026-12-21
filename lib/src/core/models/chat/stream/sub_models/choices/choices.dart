@@ -35,7 +35,8 @@ final class OpenAIStreamChatCompletionChoiceModel {
   ) {
     return OpenAIStreamChatCompletionChoiceModel(
       index: json['index'],
-      delta: OpenAIStreamChatCompletionChoiceDeltaModel.fromMap(json['delta']),
+      delta: OpenAIStreamChatCompletionChoiceDeltaModel.fromMap(
+          json['delta'] ?? {}),
       finishReason: json['finish_reason'],
     );
   }

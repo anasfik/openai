@@ -1,3 +1,146 @@
+# 9.0.0
+
+API surface audit against the OpenAPI 2.3.0 spec (see
+`doc/api-audit-2.3.0.md`). Wave 1: bug fixes for request shapes the real API
+rejects, plus missing operations on existing resources.
+
+## Bug fixes
+
+- `responses.compact` now sends the spec-required `model` (and
+  `input`/`previous_response_id`/etc.) instead of a non-spec `response_id`.
+- `audio.createVoiceConsent` uploads the file as `recording` with `name` and
+  `language` fields, as the spec requires.
+- Spend alerts now use `/organization/spend_alerts` (was
+  `/organization/spend_limit/alerts`, which 404s).
+- Responses with status `in_progress` no longer parse as failed.
+- Embeddings accept token-array inputs and parse `base64` string embeddings.
+
+## Additions
+
+- Skills: `create`, `updateDefaultVersion`, `createVersion`, `deleteVersion`;
+  `description`/`defaultVersion`/`latestVersion` on the skill model. Single
+  zip vs directory upload is explicit (`directory: true` forces `files[]`).
+- Audio: `createVoiceFromPrompt`, `createVoiceFromConsent`, `deleteVoice`,
+  `updateVoiceConsent`.
+- Fine-tuning checkpoint permissions: list/create/delete.
+- Chat stored completions: `list` (with `metadata[key]` query expansion),
+  `update`, `delete`.
+- Spend alerts: `retrieveAlert`, `updateAlert`.
+
+## Breaking changes
+
+- `responses.compact({responseId})` removed; use
+  `compact({model, input, previousResponseId, ...})`.
+- `audio.createVoiceConsent` requires `name` and `language` named parameters.
+- `OpenAISpendLimits.createAlert` takes `thresholdAmount` (int cents),
+  `currency`, `interval`, and `recipients` instead of the previous
+  `thresholdUsd` shape.
+- Realtime `hangupCall` now POSTs `/v1/realtime/calls/{id}/hangup` per spec
+  (was a DELETE on a non-spec path).
+
+## Wave 2 — spec param coverage
+
+- Chat `create`/`createStream`: `metadata`, `safety_identifier`,
+  `prompt_cache_key`/`retention`/`options`, `service_tier`, `modalities`,
+  `verbosity`, `store`, `moderation`, `parallel_tool_calls`, `prediction`,
+  `function_call`, `functions`, `web_search_options`, `audio`. Stream methods
+  now actually send `logprobs`/`top_logprobs`. `developer` message role;
+  message `refusal`/`audio`/`function_call` fields.
+- Responses `create`/`createStream`: `user`, `prompt_cache_retention`/
+  `options`, `background_options`, `access_programs`, `storage_routing`,
+  `image`, `moderation`, `context_management`, `extraParams`. `compact`
+  gained `tools`/`image`/`prompt_cache_options`. Response model parses
+  `object`, `completed_at`, `user`, `prompt_cache_retention`.
+- Images: `stream`, `safety_identifier`, `frame_count`, `frame_duration_ms`,
+  `complexity`, `svg`, `moderation`, `encrypted_edit_state`, `markup`;
+  `gif`/`svg` output formats; `variationResponse()` returns the full wrapper.
+- Audio: speech `stream_format` + custom voice `{id}`; `marin`/`cedar`
+  voices; `diarized_json`; transcription `languages`, `keywords`, `stream`,
+  `known_speaker_names`/`references`.
+- Bug fixes: evals `cancel` appends `/cancel`; container file create no
+  longer double-slashes; fine-tuning `create` sends `integrations`.
+
+## Wave 3 — new resources
+
+- `decisions.create` (raw body passthrough).
+- `safety.getAlert`, `safety.getCase`.
+- `chatkit`: session create/cancel, threads list/get/delete, thread items.
+  The required `OpenAI-Beta: chatkit_beta=v1` header is sent automatically.
+- `live`: session create/accept/fork/hangup/refer/reject, content download.
+- `vaults`: vault CRUD + credential CRUD/rotate.
+- `webhook_endpoints` (project + `organization/webhook_endpoints`): list,
+  create, retrieve, update, delete, rotate_secret, test, event types.
+- Empty 200 responses (e.g. live hangup) now decode to `{}`.
+
+## Review fixes
+
+- Fine-tuning `integrations` is `List<Map<String, dynamic>>` (was dynamic).
+- Images `create(stream: true)` and transcription `stream: true` throw
+  `ArgumentError` — use `createStream` (images) instead; edit/transcription
+  streaming is not implemented.
+- Transcriptions with `response_format: diarized_json` return a typed
+  `OpenAITranscriptionDiarizedModel`.
+- Multipart array fields (transcription `languages`, `keywords`,
+  `known_speaker_*`, `timestamp_granularities`, `include`) are now sent as
+  repeated parts instead of comma-joined strings.
+- Speech `streamFormat: 'sse'` throws `ArgumentError` (SSE speech streaming
+  not implemented); `'audio'` only.
+- Responses `moderation` parameter typed `Map<String, dynamic>?`;
+  `createStream` covers the same params as `create`.
+- Chat completion message equality now includes
+  `name`/`refusal`/`audio`/`functionCall`.
+
+## Waves 5–8 — organization admin completion
+
+All remaining organization ops from the spec are implemented:
+
+- Profile get/update; API key expiry policy, API key settings, service-tier
+  settings, text watermarking (org + project).
+- Users modify/delete + role assignments; invites retrieve; admin API keys
+  get; roles create/update/delete; groups retrieve/retrieveUser/role
+  assignments.
+- Projects: modify, model/hosted-tool permission writes, project
+  users/groups/api_keys CRUD.
+- Certificates get/modify + project list/activate/deactivate.
+- Service accounts retrieve/update + `createApiKey`.
+- Spend limits: spec-shaped update, delete, project parity; project spend
+  alerts.
+- New: `externalKeys`, `externalStorage` (validate included), `health`
+  alert rules/alerts (org + project), `workloadIdentityProviders` +
+  federation rules.
+
+## Breaking changes (waves 5–8 + review fixes)
+
+- `OpenAISpendLimits.update` takes `thresholdAmount`/`currency`/`interval`
+  (was `hardLimitUsd`/`softLimitUsd`, which the API rejected).
+- `OpenAIRateLimits.list` requires `projectId`.
+- `OpenAIServiceAccounts.deleteApiKey` removed; use `createApiKey`.
+- Responses `moderation` parameter type changed from `dynamic` to
+  `Map<String, dynamic>?`.
+
+## Second review — organization spec shapes
+
+Fixed request/response shapes the real API rejects (found by code review;
+all pre-existing or wave 5–8 code):
+
+- Data retention: `update`/`updateForProject` take `retentionType`
+  (`retention_type`); `DataRetentionConfig` now holds `object`/`type`.
+- `groups.addUsers(userIds:)` replaced by `groups.addUser(userId:)` sending
+  singular `user_id`.
+- `serviceAccounts.create` no longer sends `role` (rejected); exposes
+  `spendLimit`/`createServiceAccountOnly`/`expiresInSeconds`.
+- `projects.listApiKeys(ownerProjectAccess:)` is the spec string enum
+  (`active`/`inactive`/`any`), not bool.
+- `groups.create`/`update` send only `name`; `update` requires it.
+- `certificates.create` drops `purpose`; `name` optional.
+- `users.list` filter is repeated `emails` (was singular `email`);
+  `auditLogs.list` sends repeated `resource_ids[]`/`event_types[]` (was
+  `resource_name` + comma-join); `costs.list`/`usage()` paginate with `page`
+  and send repeated `group_by`/`project_ids` (were `after` + comma-join).
+- `adminApiKeys.create` takes `expiresInSeconds` (was non-spec `scope`).
+- Images `edit` flattens `svg` to multipart `svg[key]` fields (was a JSON
+  string).
+
 # 8.0.0
 
 ## Web support (the headline)

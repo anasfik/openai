@@ -23,7 +23,7 @@ class OpenAIContainerFiles extends OpenAIContainerFilesBase {
     String? fileId,
   }) async {
     return OpenAINetworkingClient.fileUpload(
-      to: BaseApiUrlBuilder.buildFor(_config, endpoint, '/$containerId/files'),
+      to: BaseApiUrlBuilder.buildFor(_config, endpoint, '$containerId/files'),
       body: {
         if (fileId != null) 'file_id': fileId,
       },

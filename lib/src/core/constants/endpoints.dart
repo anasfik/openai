@@ -70,6 +70,27 @@ class OpenAIApisEndpoints {
   /// Organization-level administration endpoints root.
   final organization = '/organization';
 
+  /// Decisions.
+  final decisions = '/decisions';
+
+  /// Safety (project safety alerts and cases).
+  final safety = '/safety';
+
+  /// ChatKit (sessions and threads).
+  final chatkit = '/chatkit';
+
+  /// Live sessions.
+  final live = '/live';
+
+  /// Vaults and credentials.
+  final vaults = '/vaults';
+
+  /// Webhook endpoints (project-scoped).
+  final webhookEndpoints = '/webhook_endpoints';
+
+  /// Webhook event types catalogue (project-scoped).
+  final webhookEventTypes = '/webhook_event_types';
+
   /// {@macro openai_endpoints}
   static const OpenAIApisEndpoints _instance = OpenAIApisEndpoints._();
 

@@ -88,6 +88,22 @@ interface class OpenAIChat implements OpenAIChatBase {
     int? seed,
     bool? logprobs,
     int? topLogprobs,
+    Map<String, String>? metadata,
+    String? safetyIdentifier,
+    String? promptCacheKey,
+    String? promptCacheRetention,
+    Map<String, dynamic>? promptCacheOptions,
+    String? serviceTier,
+    List<String>? modalities,
+    String? verbosity,
+    bool? store,
+    Map<String, dynamic>? moderation,
+    bool? parallelToolCalls,
+    Map<String, dynamic>? prediction,
+    dynamic functionCall,
+    List? functions,
+    Map<String, dynamic>? webSearchOptions,
+    Map<String, dynamic>? audio,
     http.Client? client,
     Map<String, dynamic>? extraParams,
   }) async {
@@ -113,6 +129,24 @@ interface class OpenAIChat implements OpenAIChatBase {
         if (responseFormat != null) 'response_format': responseFormat,
         if (logprobs != null) 'logprobs': logprobs,
         if (topLogprobs != null) 'top_logprobs': topLogprobs,
+        if (metadata != null) 'metadata': metadata,
+        if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+        if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
+        if (promptCacheRetention != null)
+          'prompt_cache_retention': promptCacheRetention,
+        if (promptCacheOptions != null)
+          'prompt_cache_options': promptCacheOptions,
+        if (serviceTier != null) 'service_tier': serviceTier,
+        if (modalities != null) 'modalities': modalities,
+        if (verbosity != null) 'verbosity': verbosity,
+        if (store != null) 'store': store,
+        if (moderation != null) 'moderation': moderation,
+        if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
+        if (prediction != null) 'prediction': prediction,
+        if (functionCall != null) 'function_call': functionCall,
+        if (functions != null) 'functions': functions,
+        if (webSearchOptions != null) 'web_search_options': webSearchOptions,
+        if (audio != null) 'audio': audio,
         ...?extraParams,
       },
       onSuccess: (Map<String, dynamic> response) {
@@ -190,6 +224,22 @@ interface class OpenAIChat implements OpenAIChatBase {
     Map<String, dynamic>? responseFormat,
     int? seed,
     String? user,
+    Map<String, String>? metadata,
+    String? safetyIdentifier,
+    String? promptCacheKey,
+    String? promptCacheRetention,
+    Map<String, dynamic>? promptCacheOptions,
+    String? serviceTier,
+    List<String>? modalities,
+    String? verbosity,
+    bool? store,
+    Map<String, dynamic>? moderation,
+    bool? parallelToolCalls,
+    Map<String, dynamic>? prediction,
+    dynamic functionCall,
+    List? functions,
+    Map<String, dynamic>? webSearchOptions,
+    Map<String, dynamic>? audio,
     http.Client? client,
     Map<String, dynamic>? streamOptions,
     Map<String, dynamic>? extraParams,
@@ -215,6 +265,27 @@ interface class OpenAIChat implements OpenAIChatBase {
           if (user != null) 'user': user,
           if (seed != null) 'seed': seed,
           if (responseFormat != null) 'response_format': responseFormat,
+          if (logprobs != null) 'logprobs': logprobs,
+          if (topLogprobs != null) 'top_logprobs': topLogprobs,
+          if (metadata != null) 'metadata': metadata,
+          if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+          if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
+          if (promptCacheRetention != null)
+            'prompt_cache_retention': promptCacheRetention,
+          if (promptCacheOptions != null)
+            'prompt_cache_options': promptCacheOptions,
+          if (serviceTier != null) 'service_tier': serviceTier,
+          if (modalities != null) 'modalities': modalities,
+          if (verbosity != null) 'verbosity': verbosity,
+          if (store != null) 'store': store,
+          if (moderation != null) 'moderation': moderation,
+          if (parallelToolCalls != null)
+            'parallel_tool_calls': parallelToolCalls,
+          if (prediction != null) 'prediction': prediction,
+          if (functionCall != null) 'function_call': functionCall,
+          if (functions != null) 'functions': functions,
+          if (webSearchOptions != null) 'web_search_options': webSearchOptions,
+          if (audio != null) 'audio': audio,
           if (streamOptions != null && streamOptions.isNotEmpty)
             'stream_options': streamOptions,
           ...?extraParams,
@@ -270,6 +341,8 @@ interface class OpenAIChat implements OpenAIChatBase {
           if (user != null) 'user': user,
           if (seed != null) 'seed': seed,
           if (responseFormat != null) 'response_format': responseFormat,
+          if (logprobs != null) 'logprobs': logprobs,
+          if (topLogprobs != null) 'top_logprobs': topLogprobs,
           ...?extraParams,
         },
         onSuccess: (Map<String, dynamic> response) {
@@ -277,6 +350,65 @@ interface class OpenAIChat implements OpenAIChatBase {
         },
         client: client,
         config: _config);
+  }
+
+  /// Lists stored chat completions.
+  ///
+  /// GET /chat/completions
+  Future<List<OpenAIChatCompletionModel>> list({
+    String? model,
+    Map<String, String>? metadata,
+    String? after,
+    int? limit,
+    String? order,
+  }) async {
+    return OpenAINetworkingClient.get<List<OpenAIChatCompletionModel>>(
+      from: BaseApiUrlBuilder.buildWithQuery(
+        endpoint: endpoint,
+        query: {
+          if (model != null) 'model': model,
+          if (metadata != null)
+            for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
+          if (after != null) 'after': after,
+          if (limit != null) 'limit': limit.toString(),
+          if (order != null) 'order': order,
+        },
+        config: _config,
+      ),
+      onSuccess: (response) => (response['data'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(OpenAIChatCompletionModel.fromMap)
+          .toList(),
+      config: _config,
+    );
+  }
+
+  /// Updates a stored chat completion's metadata.
+  ///
+  /// POST /chat/completions/{completion_id}
+  Future<OpenAIChatCompletionModel> update({
+    required String completionId,
+    required Map<String, dynamic> metadata,
+  }) async {
+    return OpenAINetworkingClient.post(
+      to: BaseApiUrlBuilder.buildFor(_config, endpoint, completionId),
+      body: {'metadata': metadata},
+      onSuccess: OpenAIChatCompletionModel.fromMap,
+      config: _config,
+    );
+  }
+
+  /// Deletes a stored chat completion. Returns the raw response map.
+  ///
+  /// DELETE /chat/completions/{completion_id}
+  Future<Map<String, dynamic>> delete({
+    required String completionId,
+  }) async {
+    return OpenAINetworkingClient.delete(
+      from: BaseApiUrlBuilder.buildFor(_config, endpoint, completionId),
+      onSuccess: (response) => response,
+      config: _config,
+    );
   }
 
   /// Retrieves a stored chat completion by id.

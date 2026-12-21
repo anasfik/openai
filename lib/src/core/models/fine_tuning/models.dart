@@ -100,6 +100,30 @@ class OpenAIFineTuningEvent {
   }
 }
 
+class OpenAIFineTuningCheckpointPermission {
+  final String id;
+  final int createdAt;
+  final String projectId;
+  final String object;
+
+  OpenAIFineTuningCheckpointPermission({
+    required this.id,
+    required this.createdAt,
+    required this.projectId,
+    this.object = 'checkpoint.permission',
+  });
+
+  factory OpenAIFineTuningCheckpointPermission.fromMap(
+      Map<String, dynamic> map) {
+    return OpenAIFineTuningCheckpointPermission(
+      id: map['id']?.toString() ?? '',
+      createdAt: map['created_at'] as int? ?? 0,
+      projectId: map['project_id']?.toString() ?? '',
+      object: map['object']?.toString() ?? 'checkpoint.permission',
+    );
+  }
+}
+
 class OpenAIFineTuningCheckpoint {
   final String id;
   final int createdAt;

@@ -22,7 +22,9 @@ extension QualityToStingExtension on OpenAIImageQuality {
 enum OpenAIImageModelOutputFormat {
   png,
   jpeg,
-  webp;
+  webp,
+  gif,
+  svg;
 }
 
 enum OpenAIImageQuality {

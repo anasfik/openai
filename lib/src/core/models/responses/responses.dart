@@ -4,6 +4,10 @@ class OpenAiResponse {
   final bool background;
   final OpenAiResponseConversation? conversation;
   final DateTime createdAt;
+  final DateTime? completedAt;
+  final String? object;
+  final String? user;
+  final String? promptCacheRetention;
   final OpenAiResponseError? error;
   final String id;
   final OpenAiResponseIncompleteDetails? incompleteDetails;
@@ -63,6 +67,10 @@ class OpenAiResponse {
     required this.safetyIdentifier,
     required this.serviceTier,
     required this.topLogprobs,
+    this.completedAt,
+    this.object,
+    this.user,
+    this.promptCacheRetention,
   });
 
   factory OpenAiResponse.fromMap(Map<String, dynamic> json) {
@@ -71,7 +79,9 @@ class OpenAiResponse {
       createdAt:
           DateTime.fromMillisecondsSinceEpoch(intOr(json['created_at']) * 1000),
       status: OpenAiResponseStatus.values.firstWhere(
-        (e) => e.name.toLowerCase() == '${json['status']}'.toLowerCase(),
+        (e) =>
+            e.name.toLowerCase() ==
+            '${json['status']}'.toLowerCase().replaceAll('_', ''),
         orElse: () => OpenAiResponseStatus.failed,
       ),
       error: json['error'] is Map<String, dynamic>
@@ -117,6 +127,13 @@ class OpenAiResponse {
       safetyIdentifier: json['safety_identifier'],
       serviceTier: json['service_tier'],
       topLogprobs: json['top_logprobs'],
+      completedAt: json['completed_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(
+              intOr(json['completed_at']) * 1000)
+          : null,
+      object: json['object']?.toString(),
+      user: json['user']?.toString(),
+      promptCacheRetention: json['prompt_cache_retention']?.toString(),
     );
   }
 }

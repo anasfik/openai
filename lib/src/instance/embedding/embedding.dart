@@ -32,8 +32,9 @@ interface class OpenAIEmbedding implements OpenAIEmbeddingBase {
   ///
   /// You can get a list of available models using the [OpenAI.instance.model.list] method, or by visiting the [Models Overview](https://platform.openai.com/docs/models/overview) page.
   ///
-  /// [input] is the prompt(s) to generate completions for, encoded as a [String], [List<String>] of strings or tokens.
-  /// If the type of [input] is not [String] or [List<String>], an assert will be thrown, or it will be converted to a [String] using the [input.toString()] method.
+  /// [input] is the prompt(s) to generate completions for: a [String],
+  /// [List<String>] of strings, [List<int>] of tokens, or
+  /// [List<List<int>>] of token sequences.
   ///
   /// [user] is the user ID to associate with the request. This is used to prevent abuse of the API.
   ///
@@ -58,8 +59,9 @@ interface class OpenAIEmbedding implements OpenAIEmbeddingBase {
     http.Client? client,
   }) async {
     assert(
-      input is String || input is List<String>,
-      'The input field should be a String, or a List<String>',
+      input is String || input is List,
+      'The input field should be a String, List<String>, List<int> tokens, '
+      'or List<List<int>> token sequences',
     );
 
     return OpenAINetworkingClient.post<OpenAIEmbeddingsModel>(

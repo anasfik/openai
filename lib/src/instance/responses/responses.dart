@@ -49,6 +49,16 @@ class OpenAIResponses extends OpenAIResponsesBase {
     int? topLogprobs,
     num? topP,
     String? truncation,
+    String? user,
+    String? promptCacheRetention,
+    Map<String, dynamic>? promptCacheOptions,
+    dynamic backgroundOptions,
+    dynamic accessPrograms,
+    dynamic storageRouting,
+    dynamic image,
+    Map<String, dynamic>? moderation,
+    dynamic contextManagement,
+    Map<String, dynamic>? extraParams,
   }) async {
     return OpenAINetworkingClient.post<OpenAiResponse>(
         to: BaseApiUrlBuilder.buildFor(_config, endpoint),
@@ -79,6 +89,20 @@ class OpenAIResponses extends OpenAIResponsesBase {
           if (topLogprobs != null) 'top_logprobs': topLogprobs,
           if (topP != null) 'top_p': topP,
           if (truncation != null) 'truncation': truncation,
+          if (user != null) 'user': user,
+          if (promptCacheRetention != null)
+            'prompt_cache_retention': promptCacheRetention,
+          if (promptCacheOptions != null)
+            'prompt_cache_options': promptCacheOptions,
+          if (backgroundOptions != null)
+            'background_options': backgroundOptions,
+          if (accessPrograms != null) 'access_programs': accessPrograms,
+          if (storageRouting != null) 'storage_routing': storageRouting,
+          if (image != null) 'image': image,
+          if (moderation != null) 'moderation': moderation,
+          if (contextManagement != null)
+            'context_management': contextManagement,
+          ...?extraParams,
         },
         onSuccess: (Map<String, dynamic> response) {
           return OpenAiResponse.fromMap(response);
@@ -219,43 +243,81 @@ class OpenAIResponses extends OpenAIResponsesBase {
   Stream<Map<String, dynamic>> createStream({
     required dynamic input,
     String? model,
+    bool? background,
     dynamic conversation,
     List? include,
     String? instructions,
+    int? maxOutputTokens,
+    int? maxToolCalls,
     Map<String, dynamic>? metadata,
     bool? parallelToolCalls,
     String? previousResponseId,
+    dynamic prompt,
+    String? promptCacheKey,
     dynamic reasoning,
+    String? safetyIdentifier,
+    String? serviceTier,
     bool? store,
     num? temperature,
     dynamic text,
     dynamic toolChoice,
     List? tools,
+    int? topLogprobs,
     num? topP,
     String? truncation,
+    String? user,
+    String? promptCacheRetention,
+    Map<String, dynamic>? promptCacheOptions,
+    dynamic backgroundOptions,
+    dynamic accessPrograms,
+    dynamic storageRouting,
+    dynamic image,
+    Map<String, dynamic>? moderation,
+    dynamic contextManagement,
+    Map<String, dynamic>? extraParams,
     http.Client? client,
   }) {
     return OpenAINetworkingClient.postStream<Map<String, dynamic>>(
       to: BaseApiUrlBuilder.buildFor(_config, endpoint),
       body: {
         'stream': true,
+        if (background != null) 'background': background,
         if (conversation != null) 'conversation': conversation,
         if (include != null) 'include': include,
         if (input != null) 'input': input,
         if (instructions != null) 'instructions': instructions,
+        if (maxOutputTokens != null) 'max_output_tokens': maxOutputTokens,
+        if (maxToolCalls != null) 'max_tool_calls': maxToolCalls,
         if (metadata != null) 'metadata': metadata,
         if (model != null) 'model': model,
         if (parallelToolCalls != null) 'parallel_tool_calls': parallelToolCalls,
         if (previousResponseId != null)
           'previous_response_id': previousResponseId,
+        if (prompt != null) 'prompt': prompt,
+        if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
         if (reasoning != null) 'reasoning': reasoning,
+        if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+        if (serviceTier != null) 'service_tier': serviceTier,
         if (store != null) 'store': store,
         if (temperature != null) 'temperature': temperature,
         if (text != null) 'text': text,
         if (toolChoice != null) 'tool_choice': toolChoice,
         if (tools != null) 'tools': tools,
+        if (topLogprobs != null) 'top_logprobs': topLogprobs,
         if (topP != null) 'top_p': topP,
         if (truncation != null) 'truncation': truncation,
+        if (user != null) 'user': user,
+        if (promptCacheRetention != null)
+          'prompt_cache_retention': promptCacheRetention,
+        if (promptCacheOptions != null)
+          'prompt_cache_options': promptCacheOptions,
+        if (backgroundOptions != null) 'background_options': backgroundOptions,
+        if (accessPrograms != null) 'access_programs': accessPrograms,
+        if (storageRouting != null) 'storage_routing': storageRouting,
+        if (image != null) 'image': image,
+        if (moderation != null) 'moderation': moderation,
+        if (contextManagement != null) 'context_management': contextManagement,
+        ...?extraParams,
       },
       onSuccess: (event) => event,
       client: client,
@@ -263,13 +325,43 @@ class OpenAIResponses extends OpenAIResponsesBase {
     );
   }
 
-  /// Compacts a stored response into a smaller representation.
+  /// Compacts a conversation into a smaller representation.
+  ///
+  /// POST /responses/compact requires [model]; optionally continue from
+  /// [previousResponseId] or supply [input] items directly.
   Future<Map<String, dynamic>> compact({
-    required String responseId,
+    required String model,
+    dynamic input,
+    String? previousResponseId,
+    String? instructions,
+    String? safetyIdentifier,
+    String? promptCacheKey,
+    String? promptCacheRetention,
+    String? serviceTier,
+    Map<String, dynamic>? reasoning,
+    dynamic tools,
+    dynamic image,
+    Map<String, dynamic>? promptCacheOptions,
   }) async {
     return OpenAINetworkingClient.post(
       to: BaseApiUrlBuilder.buildFor(_config, endpoint, 'compact'),
-      body: {'response_id': responseId},
+      body: {
+        'model': model,
+        if (input != null) 'input': input,
+        if (previousResponseId != null)
+          'previous_response_id': previousResponseId,
+        if (instructions != null) 'instructions': instructions,
+        if (safetyIdentifier != null) 'safety_identifier': safetyIdentifier,
+        if (promptCacheKey != null) 'prompt_cache_key': promptCacheKey,
+        if (promptCacheRetention != null)
+          'prompt_cache_retention': promptCacheRetention,
+        if (serviceTier != null) 'service_tier': serviceTier,
+        if (reasoning != null) 'reasoning': reasoning,
+        if (tools != null) 'tools': tools,
+        if (image != null) 'image': image,
+        if (promptCacheOptions != null)
+          'prompt_cache_options': promptCacheOptions,
+      },
       onSuccess: (response) => response,
       config: _config,
     );

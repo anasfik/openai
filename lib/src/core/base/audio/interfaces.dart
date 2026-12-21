@@ -13,6 +13,8 @@ abstract class CreateInterface {
     String? instructions,
     OpenAIAudioSpeechResponseFormat? responseFormat,
     double? speed,
+    String? streamFormat,
+    String? customVoiceId,
     String outputFileName = 'output',
     String? outputDirectory,
   });
@@ -26,6 +28,8 @@ abstract class CreateInterface {
     String? instructions,
     OpenAIAudioSpeechResponseFormat? responseFormat,
     double? speed,
+    String? streamFormat,
+    String? customVoiceId,
   });
   Future<OpenAITranscriptionGeneralModel> createTranscription({
     required OpenAIFile file,
@@ -36,6 +40,12 @@ abstract class CreateInterface {
     String? language,
     List<OpenAIAudioTimestampGranularity>? timestampGranularities,
     OpenAIAudioChunkingConfig? chunkingStrategy,
+    List<String>? include,
+    List<String>? languages,
+    List<String>? keywords,
+    bool? stream,
+    List<String>? knownSpeakerNames,
+    List<String>? knownSpeakerReferences,
   });
 
   Future<String> createTranslation({

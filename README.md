@@ -16,7 +16,7 @@ Maintained by [Anas Fikhi](https://gwhyyy.com) ([@anasfik](https://github.com/an
 
 ```yaml
 dependencies:
-  dart_openai: ^8.0.0
+  dart_openai: ^9.0.0
 ```
 
 ```bash

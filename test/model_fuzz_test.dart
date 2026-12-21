@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:dart_openai/dart_openai.dart';
-import 'package:dart_openai/src/core/models/fine_tuning/models.dart';
 import 'package:test/test.dart';
 
 /// Malformed payloads must parse tolerantly or fail with a controlled
