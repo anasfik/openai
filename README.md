@@ -66,9 +66,18 @@ final deepseek = OpenAIClient(
   baseUrl: 'https://api.deepseek.com',
 );
 
+// The client appends `/v1` to `baseUrl`, so leave it out here.
 final localLlama = OpenAIClient(
   apiKey: 'not-needed',
-  baseUrl: 'http://localhost:1234/v1',
+  baseUrl: 'http://localhost:1234',
+);
+
+// Set `version` when the path before the endpoint is not `/v1`.
+// Telnyx uses https://api.telnyx.com/v2/ai/openai/chat/completions.
+final telnyx = OpenAIClient(
+  apiKey: '<telnyx-api-key>',
+  baseUrl: 'https://api.telnyx.com/v2/ai',
+  version: 'openai',
 );
 ```
 
