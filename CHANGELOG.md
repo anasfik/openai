@@ -1,3 +1,23 @@
+# 9.0.2
+
+Maintenance release.
+
+## Security
+
+- `OpenAILogger` no longer writes sensitive header values (`Authorization`,
+  API keys, tokens, secrets, cookies) to logs; they are masked as `****`.
+  API key logging now shows only the last 4 characters (was the last 10).
+
+## Changed
+
+- CI: added `dart analyze lib test` and a formatting check; pinned
+  `actions/checkout` v5.1.0 and updated `dart-lang/setup-dart` to v1.9.0;
+  minimal `contents: read` workflow permissions.
+- Dev dependencies: `lints` ^6.1.0, `test` ^1.34.0.
+- Docs: added `SECURITY.md`, `CONTRIBUTING.md`, and a PR template; corrected
+  the README compatible-provider base URL example (`version` is appended to
+  `baseUrl`) and documented the `version` override.
+
 # 9.0.1
 
 Documentation only (no code changes):

@@ -54,11 +54,32 @@ abstract final class OpenAILogger {
   /// Logs that an api key is being set, if the logger is active.
   static void logAPIKey([String? apiKey]) {
     if (apiKey != null && isValidApiKey(apiKey)) {
-      final hiddenApiKey = apiKey.replaceRange(0, apiKey.length - 10, '****');
+      final hiddenApiKey = apiKey.replaceRange(0, apiKey.length - 4, '****');
       log('api key set to $hiddenApiKey');
     } else {
       log('api key is set but not valid');
     }
+  }
+
+  /// Whether a header's value must never be written to the logs.
+  static bool _isSensitiveHeader(String name) {
+    final lower = name.toLowerCase();
+    return lower.contains('authorization') ||
+        lower.contains('key') ||
+        lower.contains('token') ||
+        lower.contains('secret') ||
+        lower.contains('cookie');
+  }
+
+  /// Returns a copy of [headers] that is safe to log: sensitive header values
+  /// (authorization, api keys, tokens, secrets, cookies) are masked.
+  static Map<String, String> redactHeaders(Map<String, dynamic> headers) {
+    return headers.map(
+      (key, value) => MapEntry(
+        key,
+        _isSensitiveHeader(key) ? '****' : value.toString(),
+      ),
+    );
   }
 
   /// simple check for api key validity
@@ -125,10 +146,8 @@ abstract final class OpenAILogger {
   static void logIncludedHeaders(
     Map<String, dynamic> additionalHeadersToRequests,
   ) {
-    for (var index = 0;
-        index < additionalHeadersToRequests.entries.length;
-        index++) {
-      final entry = additionalHeadersToRequests.entries.elementAt(index);
+    final redacted = redactHeaders(additionalHeadersToRequests);
+    for (final entry in redacted.entries) {
       log('header ${entry.key}:${entry.value} will be added to all requets');
     }
   }

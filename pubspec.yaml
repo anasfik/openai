@@ -1,6 +1,6 @@
 name: dart_openai
 description: Unofficial Dart & Flutter SDK for the OpenAI API. Typed clients for Responses, Chat, Realtime, Videos, Batch, Fine-tuning, Vector Stores, Administration and more.
-version: 9.0.1
+version: 9.0.2
 homepage: https://github.com/anasfik/openai
 repository: https://github.com/anasfik/openai
 documentation: https://github.com/anasfik/openai/blob/main/README.md
@@ -17,5 +17,5 @@ dependencies:
   fetch_client: ^1.2.1
 
 dev_dependencies:
-  lints: ^3.0.0
-  test: ^1.24.3
+  lints: ^6.1.0
+  test: ^1.34.0
