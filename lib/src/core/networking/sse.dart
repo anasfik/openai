@@ -34,7 +34,9 @@ Stream<Map<String, dynamic>> openAIParseSseStream(
       continue;
     }
 
-    final data = line.substring(OpenAIStrings.streamResponseStart.length);
+    // The space after the colon is optional in server-sent events.
+    final field = line.substring(OpenAIStrings.streamResponseStart.length);
+    final data = field.startsWith(' ') ? field.substring(1) : field;
 
     if (data.startsWith(OpenAIStrings.streamResponseEnd)) {
       OpenAILogger.streamResponseDone();
