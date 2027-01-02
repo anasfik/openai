@@ -22,6 +22,29 @@ void main() {
     ]);
   });
 
+  test('reads data fields without a space after the colon', () async {
+    final events = await parse([
+      chunk('data:{"a":1}\n\ndata: {"a":2}\n\ndata:[DONE]\n\n'),
+      chunk('data:{"late":true}\n\n'),
+    ]).toList();
+
+    expect(events, [
+      {'a': 1},
+      {'a': 2},
+    ]);
+  });
+
+  test('surfaces in-band errors without a space after the colon', () async {
+    await expectLater(
+      parse([chunk('data:{"error": {"message": "boom"}}\n\n')]),
+      emitsError(isA<RequestFailedException>().having(
+        (e) => e.message,
+        'message',
+        'boom',
+      )),
+    );
+  });
+
   test('handles events split across byte chunks', () async {
     final full = chunk('data: {"a":1}\n\ndata: {"b":2}\n\ndata: [DONE]\n\n');
     final half = full.length ~/ 2;
